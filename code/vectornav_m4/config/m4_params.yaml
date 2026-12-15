@@ -1,0 +1,140 @@
+# Settings for all our M4 nodes. Edit here (in ~/ros2_ws/src/vectornav_m4/config), no rebuild needed.
+/**:
+  ros__parameters:
+    # goals on the saved map: NAME:x,y,heading_deg; separate goals with ;
+    # a 4th number is that goal's own heading tolerance: NAME:x,y,heading_deg,tol_deg (vn_teach_goal.sh writes 10)
+    goals: "FINISH:0.0,0.0,0"
+    map_frame: map
+    base_frame: base_footprint
+    scan_topic: /scan_raw
+    depth_topic: /ascamera/camera_publisher/depth0/image_raw
+    depth_info_topic: /ascamera/camera_publisher/depth0/camera_info
+    cmd_topic: /controller/cmd_vel
+    log_dir: ~/m4_logs
+
+    # robot (M3 measurements). rear_axle_x_m = (x of lidar_frame in base_footprint, from tf2_echo) - 0.075
+    rear_axle_x_m: -0.085
+    body_rear_m: 0.045         # rear wheel centres to the very back of the robot
+    body_front_m: 0.195        # rear wheel centres to the very front of the robot. Stays 0.195 with the low sensor mount
+    body_half_width_m: 0.095
+    margin_m: 0.05
+    speed_mps: 0.15            # the slow speed: near obstacles, curves, the goal and backing up
+    cruise_mps: 0.25           # v3: forward speed on a nearly straight path far from the goal; 0.15 = no cruise
+    cruise_straight_m: 0.8     # v3: this much path ahead must be nearly straight for cruise
+    cruise_kappa_max: 0.8      # v3: nearly straight = path curvature at most this, 1/m (radius 1.25 m)
+    cruise_goal_m: 0.8         # v3: no cruise this close to the goal
+    accel_mps2: 0.3            # v3: speed above 0.15 climbs at most this fast; it drops at once
+    max_steer_deg: 28.0
+    curvature_gain: 0.70       # only used when steer_table is empty
+    steer_table: "10:1.05,20:0.65,28:0.40"   # 2 Nov circle tests: commanded deg : real radius m
+    steer_trim_deg: 0.9        # T1 2 Nov: told straight, the robot curved 12 deg right over 2 m; +0.9 deg left trim cancels it
+    camera_x_from_axle_m: 0.170
+
+    # planner
+    plan_radius_m: 0.45
+    step_m: 0.15
+    heading_bins: 72
+    soft_clear_m: 0.35
+    heuristic_weight: 1.2
+    goal_tol_m: 0.10
+    goal_heading_tol_deg: 180.0
+    plan_time_limit_s: 3.0
+
+    # follower
+    lookahead_m: 0.35
+    goal_stop_m: 0.08
+
+    # lidar watch
+    watch_path_half_m: 0.18    # at least this; the code widens it when the body needs more
+    watch_ahead_m: 1.2
+    watch_min_points: 4
+    watch_scans: 2
+    watch_slow_m: 0.80         # v3: new points on the path closer than this (along it from the rear axle) = slow
+    mark_keep_s: 60.0
+
+    # depth camera
+    cam_height_m: 0.113
+    cam_pitch_deg: 0.0         # set to the measured tilt once the sensor mount is on (+ = tilted down)
+    cam_stop_m: 0.25           # measured from the LENS: raise it by the lens to front distance once the mount is on
+    cam_release_m: 0.35
+    cam_release_s: 1.0
+    cam_min_pixels: 200
+    cam_min_valid_frac: 0.10   # 2 Nov lab: normal view 0.23, so 0.30 held the stop forever
+    cam_image_timeout_s: 2.5   # 16 Nov audit (a): was 1.0; 2 Nov lab: camera gaps up to 0.5 s at 10 Hz
+    cam_slow_m: 0.60           # /vn/camera_near: something in the stop strip closer than this, or no clear view
+    cam_retry_s: 5.0           # camera stop held this long while driving: back up and plan again (the camera only stops)
+    cam_retry_max: 3           # back ups per goal, then stop and report; 0 = stay where it stopped (OBS-03)
+
+    # recovery
+    backup_m: 0.25
+    no_path_wait_s: 10.0
+
+    # start check when a goal is taken: only a warning, the robot still goes
+    loc_fit_min: 0.70          # share of LiDAR points within watch_map_tol_m (0.10 m) of a map wall; less = warn. 0 = off
+
+    # safety: anything stale = stop
+    pose_max_age_s: 0.5        # a place on the map older than this is not used
+    state_timeout_s: 1.0       # planner quiet for this long while driving = stop
+    watch_timeout_s: 1.0       # LiDAR watch quiet for this long = stop, forward and back
+    near_timeout_s: 0.3        # v3: a near flag (low, camera, LiDAR) quiet for this long = slow, 0.15 at most (well before the 1.0 s stops)
+    goal_hold_s: 5.0           # a goal in the first 5 s after the planner starts is dropped
+
+    # low obstacle sensors (v3): bash ~/vn_scripts/vn_low_start.sh in its own tab
+    low_port: "/dev/vn_low"    # from the USB check: a /dev/serial/by-id/... name (ttyACM numbers can swap at boot); missing = the one Nano Every (vendor 2341)
+    low_mode: "off"            # "off" | "stop" | "full" (stop, mark, replan). Keep the quotes: a bare off is read as false. off until the mount is fitted
+    low_x_m: 0.199             # sensor faces ahead of base_footprint (plate X 137 mm, base_footprint at -62 mm), whatever rear_axle_x_m says
+    low_y_m: 0.050             # left +0.050, centre 0, right -0.050
+    low_z_m: 0.045             # sensor faces above the floor
+    low_pitch_deg: 3.0         # tilted 3 deg UP
+    low_stop_m: 0.25           # 2 readings in a row under this = stop
+    low_confirm_n: 2           # readings in a row of one sensor: one false echo does not stop
+    low_hard_m: 0.12           # 1 reading under this = stop
+    low_release_m: 0.35        # move again after every sensor read this or more ...
+    low_release_s: 1.0         # ... for this long
+    low_stale_s: 0.5           # no line, a dead wire, or no word on /vn/low_stop this long = stop
+    low_slow_m: 0.60           # under this = /vn/low_near
+    low_min_m: 0.02            # only low_min_m to low_max_m counts as a reading
+    low_max_m: 2.0             # the HC-SR04 says 4 m, we use 2 m
+    # low marks and replans (v3.2), only with low_mode "full"
+    low_mark_max_m: 0.50       # v3.2: a reading under this that no mapped wall explains is a new obstacle
+    low_wall_match_m: 0.05     # v3.2: a wall cell of the saved map inside the beam within this of the range = a mapped wall, no mark
+    low_beam_deg: 15.0         # v3.2: beam of one sensor, for the wall check
+    low_mark_width_m: 0.15     # v3.2: one mark is 3 points across the beam axis, this wide in total
+    low_backup_clear_m: 0.60   # v3.2: after a low mark the robot reverses until the low sensors read this or more
+    low_backup_max_m: 0.60     # v3.2: ... but never further than this
+    low_retry_max: 3           # v3.2: reverses after a low mark per goal. After that the robot plans from where it stands
+    low_wall_hold_s: 2.0       # v3.2: a stop on a wall reading that lasts this long is marked too (a low box against a wall)
+    low_forget_after_s: 10.0   # v3.2: no path for this long (no_path_wait_s at most) = the low marks are forgotten, once per goal
+
+    # Phase 2 (v3.1): WAYPOINT (taught, or made pre_entry_m before ENTRANCE), APPROACH, FIND_DOT, PASSAGE, FINISHED
+    lidar_x_from_axle_m: -1.0      # LiDAR ahead of the rear axle; -1 = worked out from rear_axle_x_m (0.010 m on the robot)
+    phase2_goal: "WAYPOINT"        # arriving at this goal starts the approach by itself; "" = never
+    phase2_auto: true              # false = hold at the entrance after "goal reached" until: bash ~/vn_run/vn_phase2.sh release
+    pre_entry_m: 1.00              # WAYPOINT this far before ENTRANCE when the goals line has no WAYPOINT (0.60 at least)
+    pass_speed_mps: 0.10           # speed in APPROACH and PASSAGE
+    pass_kp: 6.0                   # PID in the passage: steering angle (rad) per metre of error, M3 values
+    pass_ki: 1.0                   # new in v3.1, against the steady pull of the steering centre
+    pass_kd: 0.5
+    pass_ahead_m: 0.25             # the error is measured this far ahead of the body centre
+    pass_width_min_m: 0.20         # the node measures the width itself, within this range
+    pass_width_max_m: 0.40
+    pass_width_nom_m: 0.25         # assumed while only one wall is seen (far away one wall is edge on)
+    pass_length_m: 0.60            # passage length: the map's guess of where the walls end
+    pass_map_speed_frac: 0.5       # in the passage with only the map's guess (no LiDAR fit): this part of the speed
+    pass_range_min_m: 0.05         # the passage walls are closer than range_min_m of the LiDAR watch
+    pass_lost_s: 1.0               # no wall lines for this long while driving = stop, "walls lost"
+    pass_stop_m: 0.25              # target reached: bumper to the surface with the dot
+    pass_low_stop_m: 0.20          # the centre low sensor's own stop in Phase 2, 5 cm inside pass_stop_m
+    pass_low_sides: false          # true = the side low sensors may stop the robot in Phase 2 too
+    pass_retry_s: 5.0              # a stop that holds this long in APPROACH: back up and drive to the waypoint again
+    pass_retry_max: 1              # ... this many times, then stop and report
+    dot_frames: 5                  # the dot in this many frames in a row
+    dot_timeout_s: 3.0             # no dot within this time = "dot not found"
+    dot_required: true             # false = after dot_timeout_s drive in on the walls alone
+    dot_diameter_m: 0.14           # our M3 disc until the professor answers
+    dot_height_m: 0.12             # centre of the dot above the floor
+    dot_round_min: 0.85            # roundness: our disc 0.89, a square 0.79
+    red_h_low_max: 10              # red in HSV (M3 values): hue 0..10 and 170..180, S at least 120, V at least 70
+    red_h_high_min: 170
+    red_s_min: 120
+    red_v_min: 70
